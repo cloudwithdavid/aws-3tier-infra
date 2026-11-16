@@ -46,7 +46,6 @@ Detailed architectural decisions and considerations are documented in [DECISIONS
 
 ---
 
-
 ## Constraints, Controls & Governance
 
 **Application recovery cannot depend on a single server or manual intervention.**  
@@ -90,7 +89,7 @@ Manual provisioning makes environments difficult to recreate consistently, while
 ---
 -->
 ## Let's Connect
-
+<!--markdownlint-disable-->
 **David Rodriguez | Cloud With David**
 
-[Portfolio](https://cloudwithdavid.com/#contact) | [LinkedIn](https://www.linkedin.com/in/cloudwithdavid/) 
+[Portfolio](https://cloudwithdavid.com/#contact) | [LinkedIn](https://www.linkedin.com/in/cloudwithdavid/)
