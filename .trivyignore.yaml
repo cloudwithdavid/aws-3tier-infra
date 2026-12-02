@@ -1,0 +1,15 @@
+misconfigurations:
+  - id: AWS-0089
+    paths:
+      - bootstrap/main.tf
+    statement: S3 access logging is outside of scope.
+
+  - id: AWS-0132
+    paths:
+      - bootstrap/main.tf
+    statement: SSE-S3 satisfies encryption requirements.
+
+  - id: AWS-0098
+    paths:
+      - foundation/secrets.tf
+    statement: The default AWS-managed key satisfies encryption requirements.
