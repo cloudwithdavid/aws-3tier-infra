@@ -2,6 +2,10 @@
 resource "aws_acm_certificate" "app" {
   domain_name       = aws_route53_zone.app.name
   validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Add the DNS record AWS requires to prove we control the domain
