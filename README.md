@@ -1,16 +1,20 @@
-# Resilient Application Infrastructure
+# Resilient & Secure AWS 3-Tier Infrastructure
 
-A secure, multi-AZ 3-tier application architecture with private compute and database tiers, automated scaling and recovery, centralized observability, Terraform-based infrastructure, and controlled GitHub Actions delivery.
+Production-style AWS 3-tier infrastructure with high availability, automated scaling and recovery, layered security, observability, and policy-enforced CI/CD using Terraform and GitHub Actions.
 
-## Scenario — What Is the Problem?
+## Business Problem
 
-A growing company depends on its website to attract customers and receive inquiries. During periods of increased traffic, the website begins slowing down, and an unexpected server failure causes an outage. With no reliable monitoring or alerting, the team learns about the disruption from customers rather than detecting it themselves. Restoring service requires manual intervention, while infrastructure changes are slow, labor-intensive, and prone to mistakes, delaying improvements and increasing the risk of service disruptions. **The company needs a dependable website that can handle growing demand, recover from disruptions, and give its team better visibility and control over operations**—all without increasing staffing requirements, compromising customer information, or incurring excessive costs.
+A growing company depends on its website to attract customers and receive inquiries. Increasing demand, unexpected service disruptions, limited operational visibility, and inefficient infrastructure management threaten its ability to operate reliably.
+
+The company needs secure, scalable, and resilient infrastructure that provides greater operational visibility and enables efficient, controlled infrastructure changes without excessive cost or operational overhead.
 
 ### Solution
 
-Deploy a production-style, **3-tier web application architecture** with a public load balancer, private application servers spanning two Availability Zones, and a private database. Auto Scaling adjusts capacity as demand changes and replaces unhealthy servers, and customer inquiries are securely stored and remain intact when application servers are replaced. CloudWatch centralizes monitoring and logs, alerting the team to operational issues and helping them investigate failures.
+A production-oriented AWS 3-tier architecture with private application and database tiers, multi-AZ availability, automated elastic scaling and failure recovery, layered security, and centralized observability.
 
-Terraform and GitHub Actions automate infrastructure provisioning and delivery, reducing manual effort and accelerating changes through consistent, repeatable processes. Automated checks, reviewable plans, and deployment approvals help ensure those improvements are delivered safely. Configurable redundancy also allows the business to balance reliability with infrastructure costs.
+Infrastructure provisioning and delivery are automated through Terraform and GitHub Actions. Identity and access controls restrict deployment to a policy-enforced pipeline, ensuring strict deployment compliance with established engineering and security standards.
+
+Infrastructure is organized into independent lifecycle boundaries to protect persistent resources and support repeatable, maintainable deployments.
 
 ---
 
@@ -25,21 +29,24 @@ Detailed architectural decisions and considerations are documented in [DECISIONS
 <details>
 <summary><h3> Technologies & Services</h3></summary>
 
-- **Terraform** — Defines and provisions the infrastructure as code, supporting configurable deployments and reproducible rebuilds.
 - **Amazon VPC** — Provides isolated public, application, and database subnets across two Availability Zones.
 - **Amazon Route 53** — Routes the application's domain to the public-facing load balancer.
+- **VPC Flow Logs** — Captures accepted and rejected network traffic to support connectivity troubleshooting and security investigations.
+- **Regional NAT Gateway** — Provides highly available outbound internet connectivity with AWS-managed AZ coverage.
 - **Application Load Balancer (ALB)** — Distributes HTTPS requests across healthy application instances and monitors their health.
 - **Amazon EC2 & Auto Scaling** — Hosts the application, automatically replaces unhealthy instances, and adjusts capacity based on demand.
 - **Amazon RDS MySQL** — Stores application data in private database subnets, with Multi-AZ failover support.
-- **NAT Gateway** — Provides outbound internet connectivity for private application instances, with configurable redundancy.
 - **AWS IAM & Security Groups** — Restrict service permissions and control network access between infrastructure tiers.
 - **AWS WAF** — Protects the application through managed security rules and request rate limiting.
 - **AWS Certificate Manager (ACM)** — Provides the TLS certificate used for HTTPS connections.
 - **AWS Secrets Manager** — Securely stores and provides database credentials to authorized workloads.
-- **AWS Systems Manager** — Enables private instance administration through Session Manager and centralized monitoring configuration through Parameter Store.
+- **AWS Systems Manager** — Enables private instance administration and centralized monitoring configuration.
 - **Amazon CloudWatch** — Collects application logs and infrastructure metrics, monitors system health, and triggers operational alarms.
 - **Amazon SNS** — Delivers notifications when monitored conditions require attention.
 - **Amazon S3** — Stores encrypted, versioned Terraform state with state locking.
+- **Terraform** — Defines and provisions the infrastructure as code, supporting configurable deployments and reproducible rebuilds.
+- **TFLint & Trivy** — Enforce established Terraform quality and security standards through linting, misconfiguration scanning, and secret detection.
+- **Open Policy Agent (OPA) & Conftest** — Enforce custom infrastructure governance policies defined in Rego (policy-as-code).
 - **GitHub Actions & AWS OIDC** — Automates infrastructure checks, planning, and controlled deployments using temporary AWS credentials.
 
 </details>
@@ -48,23 +55,25 @@ Detailed architectural decisions and considerations are documented in [DECISIONS
 
 ## Constraints, Controls & Governance
 
-**Application recovery cannot depend on a single server or manual intervention.**  
-A failed server should not leave the business waiting for an engineer to restore service. The Application Load Balancer routes requests to healthy instances, while EC2 Auto Scaling maintains capacity across two Availability Zones and replaces unhealthy instances. Scaling policies adjust capacity as demand changes, and the RDS Multi-AZ configuration provides database failover capability.
+**Application availability must not depend on individual servers or manual recovery.**
 
-**Operational failures must be visible and actionable.**  
-A running server doesn't necessarily mean the application is working. CloudWatch collects application logs, infrastructure metrics, and health information to help identify problems and investigate their causes. Three alarms distinguish excessive application errors, prolonged shortages of healthy capacity, and complete loss of healthy instances. SNS notifies the team when these conditions require attention.
+Individual server failures and fluctuating demand should not compromise service availability. Load balancing and Auto Scaling distribute traffic, adjust capacity, and replace unhealthy instances across Availability Zones, while RDS Multi-AZ provides database failover capability.
 
-**Infrastructure changes must be efficient, repeatable, and intentionally deployed.**  
-Manual deployments slow down improvements, while configuration mistakes can disrupt the entire application. GitHub Actions automates Terraform validation, security checks, and change planning, reducing repetitive work and accelerating delivery. Reviewable plans and deployment approvals maintain oversight, while repository-restricted OIDC authentication provides temporary AWS credentials without storing long-lived access keys.
+**System behavior must be observable and operational failures actionable.**
 
-**Internal infrastructure and sensitive data must be protected by layered access controls.**  
-Private networking alone isn't enough if permissions allow unauthorized access. The ALB serves as the public entry point, while EC2 instances and RDS remain in private subnets with security groups restricting communication between tiers. IAM roles restrict workloads to necessary permissions, while the Terraform deployment role limits `iam:PassRole` to approved workload roles, and IMDSv2 protects access to instance credentials. Session Manager enables administration without public SSH, and Secrets Manager protects database credentials. Separate database accounts prevent the application from having unnecessary administrative privileges.
+Effective troubleshooting requires visibility across application, infrastructure, and network behavior. CloudWatch and VPC Flow Logs provide centralized observability, while automated alarms and SNS notifications enable proactive detection and response.
 
-**Public application traffic must be encrypted and filtered.**  
-Accepting unencrypted traffic or leaving the application without request filtering exposes customers and the business to avoidable risks. The ALB uses an ACM certificate to serve HTTPS and redirects HTTP requests to secure connections. AWS WAF applies managed protections against common web attacks, including SQL injection, alongside rate-based rules to limit abusive traffic.
+**Infrastructure and sensitive data must be protected by layered security.**
 
-**Infrastructure must be reproducible without losing persistent resources.**  
-Manual provisioning makes environments difficult to recreate consistently, while rebuilding everything from scratch can destroy resources that future deployments depend on. Terraform defines the infrastructure in code and separates persistent resources—such as remote state, DNS, certificates, and application secrets—from application infrastructure. Temporary environments can be removed when no longer needed, avoiding unnecessary costs. Terraform state is stored in S3 with encryption, versioning, restricted access, and locking.
+No single security boundary adequately protects an application. Network segmentation, restrictive security groups, least-privilege IAM, and managed secrets limit exposure and access. Session Manager enables private administration, while HTTPS and AWS WAF protect public application traffic.
+
+**Infrastructure changes must comply with established governance standards.**
+
+Governance standards provide limited assurance if their enforcement can be bypassed. Identity and access controls restrict deployments to a pipeline that enforces engineering and security standards through automated validation, security scanning, and policy-as-code. Reviewable plans and deployment approvals maintain oversight, while OIDC eliminates long-lived deployment credentials.
+
+**Infrastructure must be reproducible without compromising persistent resources.**
+
+Rebuilding environments should not require manual reconstruction or jeopardize essential dependencies. Independent Terraform lifecycle boundaries support repeatable, cost-efficient deployments, while protected remote state and lifecycle policies safeguard persistent resources.
 
 ---
 <!--
