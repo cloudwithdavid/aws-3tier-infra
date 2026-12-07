@@ -1,0 +1,6 @@
+misconfigurations:
+  - id: AWS-0098
+    paths:
+      - secrets.tf
+      - main.tf
+    statement: The default AWS-managed key satisfies encryption requirements.

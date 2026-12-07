@@ -1,0 +1,10 @@
+misconfigurations:
+  - id: AWS-0089
+    paths:
+      - main.tf
+    statement: S3 access logging is outside of scope.
+
+  - id: AWS-0132
+    paths:
+      - main.tf
+    statement: SSE-S3 satisfies encryption requirements.

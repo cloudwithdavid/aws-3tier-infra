@@ -1,5 +1,3 @@
-ignorefile: .trivyignore.yaml
-
 exit-code: 1
 
 severity:
